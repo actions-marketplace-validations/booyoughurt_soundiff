@@ -176,9 +176,16 @@ def describe(path):
     lines.append(f"edges    silence at start {lead:.2f} s, at end {max(tail, 0):.2f} s")
     b = stats["bands"]  # RMS per band: an EQ, filter or muffled re-record moves these
     lines.append(f"bands    low {db(b['low']):>6}  mid {db(b['mid']):>6}  high {db(b['high']):>6} dB")
+    ch = stats["channels"]
+    if len(ch) > 1:  # balance per channel: a hard pan or a dead side shows up here
+        names = ("L", "R") if len(ch) == 2 else [str(i + 1) for i in range(len(ch))]
+        lines.append("channels " + "  ".join(f"{n} {db(v):>6}" for n, v in zip(names, ch)))
+    audible = [v for v in ch if v is not None and v > -90]
+    silent = [str(i + 1) for i, v in enumerate(ch) if audible and (v is None or v <= -90)]
     lines.append(f"warnings " + (", ".join(w for w in (
         f"{clipped} clipped sample{'s' if clipped != 1 else ''}" if clipped else "",
         f"DC offset {stats['dc']:.3f}" if stats["dc"] and abs(stats["dc"]) > 0.01 else "",
+        f"silent channel {', '.join(silent)}" if silent else "",
     ) if w) or "none"))
     # whole-file envelope at a glance, then one line per time slice
     env = [s.get("rms") for s in slices]

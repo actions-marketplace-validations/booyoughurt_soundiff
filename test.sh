@@ -67,8 +67,14 @@ ff -i cue.wav -af "asetnsamples=64,volume=volume=8:enable='between(t,3.2,3.25)'"
 expect "works on ogg" cue.ogg '^\+@00:03\.000 '
 reset
 
+edit "pan=stereo|c0=c0|c1=0*c1"
+expect "dead right channel warned" cue.wav '^\+warnings .*silent channel 2'
+expect "channel balance shown" cue.wav '^\+channels L .* R +-inf'
+reset
+
 ff -i cue.wav -ac 1 tmp.wav && mv tmp.wav cue.wav
 expect "mono files" cue.wav '^\+format .* 1 ch'
+reject "mono has no channel line" cue.wav '^\+channels '
 reset
 
 echo "not audio" > broken.wav
