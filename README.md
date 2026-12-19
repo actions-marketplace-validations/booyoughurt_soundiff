@@ -18,29 +18,32 @@ at 3.2 s, and faded out the end:
 ```diff
  format   wav pcm_s16le 44100 Hz 2 ch 16 bit 1411 kbps
 -duration 6.900 s
--audio    sha256:1945f30bd3b6
+-audio    sha256:d51dbf6c670b
 -loudness -16.0 LUFS, range 0.5 LU, true peak -13.0 dBTP
 +duration 6.901 s
 +tag      title=Door creak
-+audio    sha256:eb28c0c1b1cb
++audio    sha256:5618bdb9dcbe
 +loudness -14.5 LUFS, range 4.0 LU, true peak 1.0 dBTP
  edges    silence at start 0.30 s, at end 0.60 s
+-bands    low  -29.0  mid  -19.0  high  -38.0 dB
+-channels L  -18.5  R  -18.5
 -warnings none
 -envelope ▅▆▆▆▆▆▆▆▆▆▆▆▅
-+warnings 557 clipped samples
++bands    low  -28.0  mid  -18.5  high  -37.5 dB
++channels L  -17.5  R  -17.5
++warnings 1101 clipped samples
 +envelope ▅▆▆▆▆▆▇▆▆▆▅▅▄
  @00:02.500  ▆ rms  -18.0  peak  -13.5
 -@00:03.000  ▆ rms  -18.0  peak  -13.5
 +@00:03.000  ▇ rms  -11.0  peak    0.0
  @00:03.500  ▆ rms  -18.0  peak  -13.5
  @00:04.000  ▆ rms  -18.0  peak  -13.5
- @00:04.500  ▆ rms  -18.0  peak  -13.5
 -@00:05.000  ▆ rms  -18.0  peak  -13.5
 -@00:05.500  ▆ rms  -18.0  peak  -13.5
 -@00:06.000  ▅ rms  -20.0  peak  -13.5
-+@00:05.000  ▅ rms  -19.0  peak  -14.0
++@00:05.000  ▅ rms  -19.0  peak  -13.5
 +@00:05.500  ▅ rms  -22.5  peak  -16.0
-+@00:06.000  ▄ rms  -28.0  peak  -20.0
++@00:06.000  ▄ rms  -28.0  peak  -20.5
 ```
 
 That's real output, trimmed to the interesting lines (see [How the example was made](#how-the-example-was-made)). One Python file, no
