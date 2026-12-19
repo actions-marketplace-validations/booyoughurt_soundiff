@@ -103,6 +103,25 @@ python soundiff.py voice_042.wav          # inspect one file, no git needed
 Works with **Git LFS**, including old commits, and with any tool built on `git diff`.
 Add `--no-textconv` to see the raw binary diff again.
 
+## Pull requests (GitHub Actions)
+
+Put the readable diff of every changed audio file on your PR's checks page:
+
+```yaml
+# .github/workflows/audio-diff.yml
+on: pull_request
+jobs:
+  audio-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, lfs: true }
+      - uses: booyoughurt/soundiff@v1
+```
+
+If a file can't be read, the check fails and the summary says why. The same summary works
+offline: `sh pr-summary.sh main > summary.md`.
+
 ## Reading the result
 
 - **Only the `tag` line changed?** Metadata edit; the sound is identical.
@@ -128,10 +147,10 @@ Add `--no-textconv` to see the raw binary diff again.
 sh test.sh
 ```
 
-Builds a throwaway repo and checks 23 cases with real git diffs: a re-save gives no diff; a click is
+Builds a throwaway repo and checks 25 cases with real git diffs: a re-save gives no diff; a click is
 found at the right time and nowhere else; clipping, tag changes, lossless conversion, gain, an EQ, a dead channel, trimmed
 silence, a fade-out, OGG and mono files are all reported correctly; a broken file gives a clear error;
-a 10-minute file finishes in seconds; and Git LFS and `--install --global` work. CI runs it on Linux,
+a 10-minute file finishes in seconds; Git LFS and `--install --global` work; and the PR summary covers every changed file and fails loudly on a broken one. CI runs it on Linux,
 macOS and Windows.
 
 ## How the example was made

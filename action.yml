@@ -1,0 +1,22 @@
+name: soundiff Audio Diff
+description: Readable diffs of changed audio files in pull requests (loudness, EQ, clipping, and where in the sound it changed).
+author: booyoughurt
+branding:
+  icon: music
+  color: purple
+inputs:
+  base:
+    description: Git ref to diff against (default the PR base)
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -e
+        command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+        python3 "$GITHUB_ACTION_PATH/soundiff.py" --install
+        BASE="${{ inputs.base }}"
+        # Shown on the run's summary page and in the log. pipefail keeps the script's exit code.
+        set -o pipefail
+        sh "$GITHUB_ACTION_PATH/pr-summary.sh" "${BASE:-origin/${{ github.base_ref }}}" | tee -a "$GITHUB_STEP_SUMMARY"

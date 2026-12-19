@@ -103,6 +103,18 @@ else
   echo "SKIP git LFS (not installed)"
 fi
 
+# PR summary: a changed file gets a diff block; a broken one fails loudly.
+git checkout -q -b pr
+edit "volume=3dB"; cp cue.wav "my cue.wav"
+git add . && git -c user.name=t -c user.email=t@t commit -qm pr
+sh "$HERE/pr-summary.sh" HEAD~1 > sum.md
+grep -q '### `cue.wav`' sum.md && grep -q '### `my cue.wav`' sum.md && grep -q '^+loudness' sum.md \
+  && echo "PASS PR summary" || { echo "FAIL PR summary"; cat sum.md; exit 1; }
+echo "not audio" > bad.wav && git add bad.wav && git -c user.name=t -c user.email=t@t commit -qm bad
+if sh "$HERE/pr-summary.sh" HEAD~1 > sum.md 2>/dev/null; then echo "FAIL PR summary hid a broken file"; exit 1; fi
+grep -q 'WARNING' sum.md && echo "PASS PR summary fails loudly"
+rm -f sum.md
+
 # --install --global must land where git itself looks, never in the real profile.
 H="$(mktemp -d)"; G="$(mktemp -d)"
 HOME="$H" "$PY" "$HERE/soundiff.py" --install --global >/dev/null
