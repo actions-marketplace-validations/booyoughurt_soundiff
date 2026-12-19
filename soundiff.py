@@ -7,6 +7,8 @@ Usage:
   soundiff --install --global   enable for every repo on this machine
   soundiff --version
 
+Pull requests: see action.yml and pr-summary.sh.
+
 Needs ffmpeg and ffprobe (set FFMPEG=/path/to/ffmpeg if they're not on PATH).
 https://github.com/booyoughurt/soundiff  (MIT)
 """
@@ -17,7 +19,7 @@ import shutil
 import subprocess
 import sys
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 EXTENSIONS = ("wav", "mp3", "ogg", "oga", "opus", "flac", "m4a", "aac", "aif", "aiff", "wma")
 BARS = " ▁▂▃▄▅▆▇█"
 
