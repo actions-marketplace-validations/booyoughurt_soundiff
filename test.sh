@@ -42,11 +42,16 @@ reset
 
 ff -i cue.wav -c:a flac tmp.flac && mv tmp.flac cue.wav
 expect "lossless re-encode: format changes" cue.wav '^\+format +flac'
-reject "lossless re-encode: same sound" cue.wav '^[-+](audio|@)'
+reject "lossless re-encode: same sound" cue.wav '^[-+](audio|bands|@)'
 reset
 
 edit "volume=3dB"
 expect "gain change in loudness" cue.wav '^\+loudness -13\.0 LUFS'
+reset
+
+edit "treble=g=12"
+expect "EQ change shows in bands" cue.wav '^\+bands '
+reject "EQ leaves the edges alone" cue.wav '^[-+]edges '
 reset
 
 edit "atrim=start=0.3,asetpts=PTS-STARTPTS"

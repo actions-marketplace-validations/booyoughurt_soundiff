@@ -79,13 +79,33 @@ def audio_hash(path):
     return m.group(1)[:12] if m else "?"
 
 
+BANDS = (("low", "lowpass=f=250"), ("mid", "highpass=f=250,lowpass=f=4000"), ("high", "highpass=f=4000"))
+
+
+def astats_logs(err):
+    """Summaries of the named astats filters, as {name: {"Overall" or "Channel: N": {key: value}}}."""
+    found, section = {}, {}
+    for name, text in re.findall(r"^\[astats@(\w+) @ [^\]]+\] (.*?)\s*$", err, re.M):
+        if text == "Overall" or text.startswith("Channel: "):
+            section[name] = found.setdefault(name, {}).setdefault(text, {})
+            continue
+        key, _, value = text.partition(": ")
+        try:
+            section.setdefault(name, {})[key] = float(value)
+        except ValueError:
+            pass
+    return found
+
+
 def analyse(path, step, rate):
     """One decode at the file's own rate (resampling would overshoot peaks): loudness (EBU R128),
-    silence edges, overall stats and per-slice levels."""
+    silence edges, overall stats, frequency bands and per-slice levels."""
     n = max(1, int(round(step * rate)))
-    graph = (f"[0:a:0]asplit=3[a][b][c];"
+    bands = "".join(f"[{name}]{chain},astats@{name}=measure_perchannel=none,anullsink;" for name, chain in BANDS)
+    graph = (f"[0:a:0]asplit=6[a][b][c][low][mid][high];"
              f"[a]ebur128=peak=true,anullsink;"
-             f"[b]silencedetect=n=-50dB:d=0.05,astats=measure_perchannel=none,anullsink;"
+             f"[b]silencedetect=n=-50dB:d=0.05,astats@all=measure_perchannel=RMS_level,anullsink;"
+             f"{bands}"
              f"[c]pan=mono|c0=0.5*c0+0.5*c1,asetnsamples=n={n}:p=0,"
              f"astats=metadata=1:reset=1:measure_perchannel=none,"
              f"ametadata=print:file=-[out]")  # one print step: chained prints only keep the last
@@ -119,9 +139,13 @@ def analyse(path, step, rate):
                 true_peak=last(r"Peak:\s+(-?[\d.]+) dBFS"))
     starts = [float(x) for x in re.findall(r"silence_start: (-?[\d.]+)", err)]
     ends = [float(x) for x in re.findall(r"silence_end: (-?[\d.]+)", err)]
-    stats = dict(peak=last(r"Peak level dB:\s+(-?[\d.inf]+)"),
-                 dc=last(r"DC offset:\s+(-?[\d.]+)"),
-                 clipped=last(r"Peak count:\s+(\d+)"))
+    logs = astats_logs(err)
+    overall = logs.get("all", {}).get("Overall", {})
+    stats = dict(peak=overall.get("Peak level dB"), dc=overall.get("DC offset"),
+                 clipped=overall.get("Peak count"),
+                 bands={name: logs.get(name, {}).get("Overall", {}).get("RMS level dB") for name, _ in BANDS},
+                 channels=[logs["all"][k].get("RMS level dB") for k in sorted(
+                     (k for k in logs.get("all", {}) if k.startswith("Channel: ")), key=lambda k: int(k[9:]))])
     return slices, loud, starts, ends, stats
 
 
@@ -150,6 +174,8 @@ def describe(path):
     tail = duration - starts[-1] if starts and (len(ends) < len(starts) or (ends and ends[-1] >= duration - 0.01)) else 0.0
     clipped = int(stats["clipped"] or 0) if stats["peak"] is not None and stats["peak"] >= -0.01 else 0
     lines.append(f"edges    silence at start {lead:.2f} s, at end {max(tail, 0):.2f} s")
+    b = stats["bands"]  # RMS per band: an EQ, filter or muffled re-record moves these
+    lines.append(f"bands    low {db(b['low']):>6}  mid {db(b['mid']):>6}  high {db(b['high']):>6} dB")
     lines.append(f"warnings " + (", ".join(w for w in (
         f"{clipped} clipped sample{'s' if clipped != 1 else ''}" if clipped else "",
         f"DC offset {stats['dc']:.3f}" if stats["dc"] and abs(stats["dc"]) > 0.01 else "",

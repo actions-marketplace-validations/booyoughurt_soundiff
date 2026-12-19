@@ -56,6 +56,7 @@ packages to install, just ffmpeg.
 | `audio` | a fingerprint of the **decoded sound**. If it doesn't change, only tags or the file format changed: converting WAV to FLAC shows up as a `format` change and nothing else |
 | `loudness` | integrated loudness (LUFS), loudness range and true peak, the numbers streaming platforms and game audio specs use |
 | `edges` | silence at the start and end, so you notice an accidental trim or padding |
+| `bands` | level of the lows (under 250 Hz), mids (250 Hz to 4 kHz) and highs (over 4 kHz), so an EQ, a filter or a muffled re-recording shows up even when the loudness barely moves |
 | `warnings` | clipping and DC offset |
 | `envelope` | the whole file's shape at a glance |
 | `@mm:ss.sss` | one line per time slice with a level meter, RMS and peak. **Edits show up on the lines for the seconds they touched** |
@@ -108,6 +109,7 @@ Add `--no-textconv` to see the raw binary diff again.
 - **Every slice moved by the same amount?** A gain change; the `loudness` line has the exact figure.
 - **A few slices changed?** A local edit at those times: a cut, a click, a fade, a re-recorded word.
 - **`edges` changed?** Something was trimmed or padded.
+- **Only `bands` moved?** Someone EQ'd or filtered it: more `high` is brighter, less is duller.
 
 ## Limits
 
@@ -124,8 +126,8 @@ Add `--no-textconv` to see the raw binary diff again.
 sh test.sh
 ```
 
-Builds a throwaway repo and checks 18 cases with real git diffs: a re-save gives no diff; a click is
-found at the right time and nowhere else; clipping, tag changes, lossless conversion, gain, trimmed
+Builds a throwaway repo and checks 20 cases with real git diffs: a re-save gives no diff; a click is
+found at the right time and nowhere else; clipping, tag changes, lossless conversion, gain, an EQ, trimmed
 silence, a fade-out, OGG and mono files are all reported correctly; a broken file gives a clear error;
 a 10-minute file finishes in seconds; and Git LFS and `--install --global` work. CI runs it on Linux,
 macOS and Windows.
